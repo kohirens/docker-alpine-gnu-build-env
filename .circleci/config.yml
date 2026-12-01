@@ -71,6 +71,7 @@ jobs:
           name: "Build custom environment variables file"
           command: |
             ALPINE_VER=$(go-get-latest alpine)
+            ALPINE_VER=3.24.4
             echo "export ALPINE_VER='${ALPINE_VER}'" > <<pipeline.parameters.variables_file>>
             echo "${ALPINE_VER}" > <<pipeline.parameters.semver_file>>
             echo "alpine${ALPINE_VER}" > <<pipeline.parameters.semver_tag_file>>
@@ -92,10 +93,17 @@ jobs:
           command: |
             source <<pipeline.parameters.variables_file>>
             DH_IMG="<<pipeline.parameters.dh_img_repo>>:dev"
-            docker build --rm -t "${DH_IMG}" --build-arg ALPINE_VER --target "test" .
+            docker build --rm -t "${DH_IMG}" --build-arg ALPINE_VER .
             echo "test running the docker image built"
             docker run -it --entrypoint sh --rm "${DH_IMG}" /tmp/src/test.sh
             docker rmi "${DH_IMG}"
+      - run:
+          name: "test Docker image"
+          command: |
+            source <<pipeline.parameters.variables_file>>
+            TEST_IMG="gnu-build-env:test"
+            docker build --rm -t "${TEST_IMG}" --build-arg ALPINE_VER ./testdata
+            docker rmi "${TEST_IMG}"
 
 workflows:
   quality-control: # Run on all branches and PRs except main|auto-*

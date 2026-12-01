@@ -2,6 +2,6 @@
 
 set -e
 
-gcc /tmp/src/test.cpp
+gcc /tmp/test.cpp
 
 ./a.out

@@ -1,0 +1,8 @@
+services:
+  tests:
+    image: gnu-build-env:test
+    entrypoint: sh
+    build:
+      dockerfile: Dockerfile
+      context: .
+    tty: true

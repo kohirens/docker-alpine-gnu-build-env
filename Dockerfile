@@ -1,22 +1,29 @@
-ARG  ALPINE_VER=3.24
-ARG      M4_VER=1.4.20
+ARG  ALPINE_VER=3.24.4
+ARG    BASH_VER=5.3
 ARG   BISON_VER=3.8.2
+ARG DEJAGNU_VER=1.6.3
+ARG     GCC_VER=14.1.0
+ARG    GAWK_VER=5.4.1
+ARG GETTEXT_VER=1.0
 ARG     GMP_VER=6.3.0
+ARG      M4_VER=1.4.20
+ARG  LIBTOOL_VER=2.6.2
 ARG    MPFR_VER=4.2.2
 ARG     MPC_VER=1.4.1
-ARG GETTEXT_VER=1.0
-ARG DEJAGNU_VER=1.6.3
-ARG    BASH_VER=5.3
-ARG    GAWK_VER=5.4.1
 ARG     TCL_VER=9.1.0
 ARG      TK_VER=9.1.0
+ARG     GCC_TAR=/tmp/install-gcc-${GCC_VER}-linux-x86_64.tar.gz
+ARG INSTALL_DIR=/tmp/install-gcc-${GCC_VER}
 
 # look at https://ftp.gnu.org/gnu/ for the latest GNU versions
+# look at tags https://sourceware.org/git/?p=glibc.git for the latest GNU. versions
 
 # Setup a build environment on Alpine that allows you to build the latest
 # version of GNU software to-date.
 # For details see https://www.gnu.org/software/software.html
 FROM alpine:${ALPINE_VER} AS base
+
+ARG GCC_TAR
 
 WORKDIR /tmp/src
 
@@ -29,7 +36,6 @@ RUN apk --no-progress --purge --no-cache upgrade \
     binutils \
     file \
     gawk \
-    gcc \
     gnupg \
     grep \
     linux-headers \
@@ -43,7 +49,10 @@ RUN apk --no-progress --purge --no-cache upgrade \
  && wget https://ftp.gnu.org/gnu/gnu-keyring.gpg
 
 # TODO: Get GCC from kohirens/docker-build-alpine-gcc when available.
-RUN apk --no-progress --purge --no-cache add --upgrade --virtual .build.deps.gpp \
+# We'll have to start with this because it has what is needed to build the GNU
+# packages. However, its some how different than vanilla GNU GCC.
+RUN apk --no-progress --purge --no-cache add --upgrade --virtual .build.deps.gcc \
+    gcc \
     g++
 
 ENTRYPOINT [ "start.sh" ]
@@ -110,17 +119,23 @@ RUN wget http://prdownloads.sourceforge.net/tcl/tk${TK_VER}-src.tar.gz \
  && make \
  && make install
 
-RUN gnu-install.sh -j "$(nproc)" -t "xz" "libtool" "2.6.2"
+ARG LIBTOOL_VER
+RUN gnu-install.sh -j "$(nproc)" -t "xz" "libtool" "${LIBTOOL_VER}"
 
-FROM build AS test
+FROM build AS gcc_install
 
-COPY --chmod=0644 test.cpp .
-COPY --chmod=0655 test.sh .
+ARG INSTALL_DIR
 
-RUN ./test.sh
+RUN apk del .build.deps.gcc
+COPY --from=kohirens/gnu-gcc:14.1.0-alpine3.24.4 "${INSTALL_DIR}"-linux-x86_64.tar.gz /tmp
+
+RUN tar x -zvf "${INSTALL_DIR}"-linux-x86_64.tar.gz \
+    -C / --strip-components 2 \
+ && gcc --version
+
 
 # Let us reduce bloat
-FROM test AS cleanup
+FROM gcc_install AS cleanup
 
 RUN apk del build_deps
 RUN rm -rf /tmp/*
@@ -130,3 +145,5 @@ FROM scratch AS release
 COPY --from=cleanup / /
 
 WORKDIR /tmp
+
+ENTRYPOINT [ "start.sh" ]

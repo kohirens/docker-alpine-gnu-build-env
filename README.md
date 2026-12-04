@@ -53,14 +53,14 @@ For Docker image tags see [kohirens/docker-alpine-gnu-build-env]
 
 **Local Machine**
 
-| Package | Version | Locval Time | CircleCI |
+| Package | Version | Local Time  | CircleCI |
 |---------|---------|-------------|----------|
-| m4      | 1.4.20  | 27.9s       | 43.3s    |
+| m4      | 1.4.20  | 26.9s       | 43.3s    |
 | bison   | 3.8.2   | 20.7s       | 42.0s    |
 | gmp     | 6.3.0   | 21.8s       | 76.5s    |
 | mpfr    | 4.2.2   | 12.4s       | 53.4s    |
 | mpc     | 1.4.1   | 5.2s        | 14.0s    |
-| gettext | 1.0     | 230.3s      | 331.1s   |
+| gettext | 1.0     | 213.3s      | 331.1s   |
 | dejagnu | 1.6.3   | 2.2s        | 1.6s     |
 | bash    | 5.3     | 25.5s       | 39.1s    |
 | gawk    | 5.4.1   | 12.8s       | 21.8s    |

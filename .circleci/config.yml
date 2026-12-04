@@ -92,11 +92,11 @@ jobs:
           name: "Build and test Docker image"
           command: |
             source <<pipeline.parameters.variables_file>>
-            DH_IMG="<<pipeline.parameters.dh_img_repo>>:dev"
-            docker build --rm -t "${DH_IMG}" --build-arg ALPINE_VER .
+            TEST_IMG="<<pipeline.parameters.dh_img_repo>>:dev"
+            docker build --rm -t "${TEST_IMG}" --build-arg ALPINE_VER .
             echo "test running the docker image built"
-            docker run -it --entrypoint sh --rm "${DH_IMG}" /tmp/src/test.sh
-            docker rmi "${DH_IMG}"
+            docker run -it --entrypoint sh --rm "${TEST_IMG}" /tmp/test.sh
+            docker rmi "${TEST_IMG}"
       - run:
           name: "test Docker image"
           command: |

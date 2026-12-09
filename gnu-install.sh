@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 set -e
 
@@ -10,19 +10,25 @@ if [ $? -ne 4 ]; then
     exit 1
 fi
 
-LONG_OPTS=skip-verify,jobs:,tar-type:,sig-type:
-OPTIONS=s,j:,t:
+LONG_OPTS=check-sig:,skip-verify,jobs:,tar-type:,sig-type,url-base:
+OPTIONS=c:,s,j:,t:,u:
 
 PARSED=$(getopt --options=${OPTIONS} --longoptions=${LONG_OPTS} --name "$0" -- "${@}") || exit 1
 eval set -- "${PARSED}"
 
+check_sig="gnu"
+sig_type="sig"
 skip_sig_verify="0"
 tar_type="gz"
-sig_type="sig"
 threads=""
+url_base="https://ftp.gnu.org/gnu"
 
 while true; do
     case "${1}" in
+        -c|--check-sig)
+            check_sig="${2}"
+            shift 2
+            ;;
         -j|--jobs)
             threads="${2}"
             shift 2
@@ -37,6 +43,10 @@ while true; do
             ;;
         -t|--tar-type)
             tar_type="${2}"
+            shift 2
+            ;;
+        -u|--url-base)
+            url_base="${2}"
             shift 2
             ;;
         --) shift; break;;
@@ -58,14 +68,21 @@ app_name="${1}"
 soft_ver="${2}"
 
 # download the source code
-wget https://ftp.gnu.org/gnu/${app_name}/${app_name}-${soft_ver}.tar.${tar_type}
+wget ${url_base}/${app_name}/${app_name}-${soft_ver}.tar.${tar_type}
 
 # download signature
-wget https://ftp.gnu.org/gnu/${app_name}/${app_name}-${soft_ver}.tar.${tar_type}.${sig_type}
+wget ${url_base}/${app_name}/${app_name}-${soft_ver}.tar.${tar_type}.${sig_type}
 
 # check file against signature
-if [ "${skip_sig_verify}" != "1" ]; then
+
+# check file against signature
+if [ "${check_sig}" = "gnu" ]; then
     gpgv --keyring ./gnu-keyring.gpg ${app_name}-${soft_ver}.tar.${tar_type}.${sig_type} ${app_name}-${soft_ver}.tar.${tar_type}
+elif [ "${check_sig}" = "gnupg" ]; then
+    gpg --verify ${app_name}-${soft_ver}.tar.${tar_type}.${sig_type} ${app_name}-${soft_ver}.tar.${tar_type}
+elif [ "${skip_sig_verify}" != "1" ]; then
+    gpgv --keyring ./gnu-keyring.gpg ${app_name}-${soft_ver}.tar.${tar_type}.${sig_type} ${app_name}-${soft_ver}.tar.${tar_type}
+    gpg --verify ${app_name}-${soft_ver}.tar.${tar_type}.${sig_type} ${app_name}-${soft_ver}.tar.${tar_type}
 fi
 
 # extract the source

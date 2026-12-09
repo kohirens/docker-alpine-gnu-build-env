@@ -3,8 +3,6 @@ services:
         image: "kohirens/gnu-build-env:alpine${ALPINE_VER}"
         entrypoint: sh
         build:
-            args:
-                ALPINE_VER: "${ALPINE_VER}"
             dockerfile: "Dockerfile"
             context: "."
         tty: true

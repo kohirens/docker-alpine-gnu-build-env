@@ -10,3 +10,7 @@ services:
         tty: true
         volumes:
             - "./:/tmp/app"
+        deploy:
+            resources:
+                limits:
+                    cpus: 1

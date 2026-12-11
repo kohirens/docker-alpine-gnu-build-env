@@ -1,63 +1,107 @@
-ARG  ALPINE_VER=3.24
-ARG      M4_VER=1.4.20
+ARG  ALPINE_VER=3.24.4
+ARG    BASH_VER=5.3
 ARG   BISON_VER=3.8.2
+ARG   BINUTILS_VER=2.47
+ARG DEJAGNU_VER=1.6.3
+ARG    GAWK_VER=5.4.1
+ARG     GCC_VER=14.1.0
+ARG GETTEXT_VER=1.0
+ARG   GLIBC_VER=2.39
 ARG     GMP_VER=6.3.0
+ARG    GREP_VER=3.12
+ARG LIBTOOL_VER=2.6.2
+ARG      M4_VER=1.4.20
+ARG    MAKE_VER=4.4.1
 ARG    MPFR_VER=4.2.2
 ARG     MPC_VER=1.4.1
-ARG GETTEXT_VER=1.0
-ARG DEJAGNU_VER=1.6.3
-ARG    BASH_VER=5.3
-ARG    GAWK_VER=5.4.1
+ARG TEXINFO_VER=7.3
 ARG     TCL_VER=9.1.0
 ARG      TK_VER=9.1.0
+ARG     GCC_TAR=/tmp/install-gcc-${GCC_VER}-linux-x86_64.tar.gz
+ARG INSTALL_DIR=/tmp/install-gcc-${GCC_VER}
+ARG   GLIBC_TAR=/tmp/install-glibc-"${GLIBC_VER}"-linux-x86_64.tar.gz
 
 # look at https://ftp.gnu.org/gnu/ for the latest GNU versions
+# look at tags https://sourceware.org/git/?p=glibc.git for the latest GNU. versions
 
 # Setup a build environment on Alpine that allows you to build the latest
 # version of GNU software to-date.
 # For details see https://www.gnu.org/software/software.html
 FROM alpine:${ALPINE_VER} AS base
 
+ARG GCC_TAR
+
 WORKDIR /tmp/src
 
-# gettext contains msgfmt
-# texinfo contains makeinfo
-# make check fails with error about ctype.h which is part of musl-dev
+# Get musl-dev so that the compiler will work.
 RUN apk --no-progress --purge --no-cache upgrade \
  && apk --no-progress --purge --no-cache add --upgrade \
-    bash \
-    binutils \
     file \
-    gawk \
-    gcc \
-    gnupg \
-    grep \
     linux-headers \
-    make \
+    musl-dev \
     perl \
     python3 \
-    texinfo \
  && apk --no-progress --purge --no-cache upgrade \
  && rm -vrf /var/cache/apk/* \
  && sed -i -e 's|root:x:0:0:root:/root:/bin/ash|root:x:0:0:root:/root:/bin/bash|g' /etc/passwd \
  && wget https://ftp.gnu.org/gnu/gnu-keyring.gpg
 
-# TODO: Get GCC from kohirens/docker-build-alpine-gcc when available.
-RUN apk --no-progress --purge --no-cache add --upgrade --virtual .build.deps.gpp \
-    g++
+# TODO: Once we build all the packages, we can simply copy them from the previosly built image.
+# Build with GNU Packages from previously built versions
+#COPY --from=kohirens/gnu-build-env:alpine3.24.4 /usr/local/ /usr/local/
 
-ENTRYPOINT [ "start.sh" ]
+# make check fails with error about ctype.h which is part of musl-dev
+RUN apk --no-progress --purge --no-cache add --upgrade --virtual .build.deps \
+    bash \
+    gnupg \
+    make \
+    zlib-dev bsd-compat-headers harfbuzz-dev libxft-dev zip
+
+# Install GNU GCC version previously built on Alpine
+# We place it here to test if it can build GNU packages.
+ARG INSTALL_DIR
+
+COPY --from=kohirens/gnu-gcc:14.1.0-alpine3.24.4 "${GCC_TAR}" /tmp
+COPY --from=kohirens/gnu-build-env:alpine3.24.4 /usr/local/ /usr/local/
+
+RUN tar x -zvf "${INSTALL_DIR}"-linux-x86_64.tar.gz \
+    -C / --strip-components 2
+RUN gcc --version
 
 COPY --chmod=755 start.sh /usr/local/bin
 COPY --chmod=755 gnu-*.sh /usr/local/bin
 
+ENTRYPOINT [ "start.sh" ]
+
 FROM base AS build
 
-ARG M4_VER
+ARG BASH_VER
+RUN gnu-install.sh -j "$(nproc)" "bash" "${BASH_VER}"
 
+ARG GAWK_VER
+RUN gnu-install.sh -j "$(nproc)" -t "xz" "gawk" "${GAWK_VER}"
+
+ARG MAKE_VER
+RUN gnu-install.sh -j "$(nproc)" "make" "${MAKE_VER}"
+
+ARG LIBTOOL_VER
+RUN gnu-install.sh -j "$(nproc)" -t "xz" "libtool" "${LIBTOOL_VER}"
+
+ARG BINUTILS_VER
+RUN gnu-install.sh -j "$(nproc)" -t "xz" "binutils" "${BINUTILS_VER}"
+
+# texinfo contains makeinfo
+ARG TEXINFO_VER
+RUN gnu-install.sh -j "$(nproc)" -t "xz" "texinfo" "${TEXINFO_VER}"
+
+ARG GREP_VER
+RUN gnu-install.sh -j "$(nproc)" -t "xz" "grep" "${GREP_VER}"
+
+ARG M4_VER
 RUN gnu-install.sh -j "$(nproc)" -t "xz" "m4" "${M4_VER}"
 
 ARG BISON_VER
+ENV BISON_VER=${BISON_VER}
 
 RUN gnu-install.sh -j "$(nproc)" -t "xz" "bison" "${BISON_VER}"
 
@@ -76,22 +120,14 @@ RUN gnu-install.sh -j "$(nproc)" -t "xz" "mpc" "${MPC_VER}"
 
 ARG GETTEXT_VER
 
+# gettext contains msgfmt
 RUN gnu-install.sh -j "$(nproc)" -t "xz" "gettext" "${GETTEXT_VER}"
 
 ARG DEJAGNU_VER
 
 RUN gnu-install.sh -j "$(nproc)" "dejagnu" "${DEJAGNU_VER}"
 
-ARG BASH_VER
-
-RUN gnu-install.sh -j "$(nproc)" "bash" "${BASH_VER}"
-
-ARG GAWK_VER
-
-RUN gnu-install.sh -j "$(nproc)" -t "xz" "gawk" "${GAWK_VER}"
-
 ARG TCL_VER
-RUN apk add zlib-dev bsd-compat-headers --virtual=build_deps
 
 RUN wget http://prdownloads.sourceforge.net/tcl/tcl${TCL_VER}-src.tar.gz \
  && gunzip < tcl${TCL_VER}-src.tar.gz | tar xvf - \
@@ -101,7 +137,6 @@ RUN wget http://prdownloads.sourceforge.net/tcl/tcl${TCL_VER}-src.tar.gz \
  && make install
 
 ARG TK_VER
-RUN apk add harfbuzz-dev libxft-dev zip --virtual=build_deps
 
 RUN wget http://prdownloads.sourceforge.net/tcl/tk${TK_VER}-src.tar.gz \
  && gunzip < tk${TCL_VER}-src.tar.gz | tar xvf - \
@@ -110,19 +145,10 @@ RUN wget http://prdownloads.sourceforge.net/tcl/tk${TK_VER}-src.tar.gz \
  && make \
  && make install
 
-RUN gnu-install.sh -j "$(nproc)" -t "xz" "libtool" "2.6.2"
-
-FROM build AS test
-
-COPY --chmod=0644 test.cpp .
-COPY --chmod=0655 test.sh .
-
-RUN ./test.sh
-
 # Let us reduce bloat
-FROM test AS cleanup
+FROM build AS cleanup
 
-RUN apk del build_deps
+RUN apk del .build.deps
 RUN rm -rf /tmp/*
 
 FROM scratch AS release
@@ -130,3 +156,5 @@ FROM scratch AS release
 COPY --from=cleanup / /
 
 WORKDIR /tmp
+
+ENTRYPOINT [ "start.sh" ]

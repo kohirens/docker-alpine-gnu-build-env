@@ -28,6 +28,12 @@ RUN gcc --version
 
 FROM kohirens/gnu-build-env:alpine${ALPINE_VER} AS gnu_build
 
+#RUN set -x; \
+#    command -v as; \
+#    ls -l /usr/local/bin/as /usr/bin/as 2>&1; \
+#    command -v ld; \
+#    command -v ar
+
 # look at https://ftp.gnu.org/gnu/ for the latest GNU versions
 # look at tags https://sourceware.org/git/?p=glibc.git for the latest GNU. versions
 # For GnuPG look here for the source: https://www.gnupg.org/download/index.html
@@ -58,6 +64,7 @@ RUN apk --no-progress --purge --no-cache upgrade \
 
 RUN apk --no-progress --purge --no-cache add --upgrade --virtual .short.term.build.deps \
     bash \
+    binutils \
     gnupg \
     make
 
@@ -90,6 +97,17 @@ ENTRYPOINT [ "start.sh" ]
 
 FROM base AS build
 
+#RUN set -x; \
+#    command -v gcc; \
+#    command -v as; \
+#    gcc -print-prog-name=as; \
+#    ls -l /usr/bin/as /usr/local/bin/as 2>&1; \
+#    as --version
+
+ARG BINUTILS_VER
+RUN gnu-install.sh -j "$(nproc)" -t "xz" "binutils" "${BINUTILS_VER}"
+RUN as --version && ld --version
+
 RUN gnu-install.sh -j "$(nproc)" -t "bz2" -u "https://gnupg.org/ftp/gcrypt" -c "gnupg" "libgpg-error" "1.62"
 ARG NPATH_VER=1.8
 RUN gnu-install.sh -j "$(nproc)" -t "bz2" -u "https://gnupg.org/ftp/gcrypt" -c "gnupg" "npth" "${NPATH_VER}"
@@ -114,9 +132,6 @@ RUN gnu-install.sh -j "$(nproc)" -t "xz" "gawk" "${GAWK_VER}"
 
 ARG LIBTOOL_VER
 RUN gnu-install.sh -j "$(nproc)" -t "xz" "libtool" "${LIBTOOL_VER}"
-
-ARG BINUTILS_VER
-RUN gnu-install.sh -j "$(nproc)" -t "xz" "binutils" "${BINUTILS_VER}"
 
 # texinfo contains makeinfo
 ARG TEXINFO_VER
@@ -179,3 +194,4 @@ COPY --from=cleanup / /
 WORKDIR /tmp
 
 ENTRYPOINT [ "start.sh" ]
+#docker build --rm -t kohirens/gnu-build-env:dev .

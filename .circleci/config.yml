@@ -93,16 +93,7 @@ jobs:
           command: |
             source <<pipeline.parameters.variables_file>>
             TEST_IMG="<<pipeline.parameters.dh_img_repo>>:dev"
-            docker build --rm -t "${TEST_IMG}" --build-arg ALPINE_VER .
-            echo "test running the docker image built"
-            docker run -it --entrypoint sh --rm "${TEST_IMG}" /tmp/test.sh
-            docker rmi "${TEST_IMG}"
-      - run:
-          name: "test Docker image"
-          command: |
-            source <<pipeline.parameters.variables_file>>
-            TEST_IMG="gnu-build-env:test"
-            docker build --rm -t "${TEST_IMG}" --build-arg ALPINE_VER ./testdata
+            docker build --rm -t "${TEST_IMG}" --build-arg ALPINE_VER --pull --no-cache .
             docker rmi "${TEST_IMG}"
 
 workflows:

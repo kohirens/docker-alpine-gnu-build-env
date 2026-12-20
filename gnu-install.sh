@@ -96,7 +96,7 @@ mkdir -p "${build_dir}"
 cd "${build_dir}"
 
 # configure the build
-/tmp/src/${app_name}-${soft_ver}/configure
+/tmp/src/${app_name}-${soft_ver}/configure || (cat config.log && exit 1)
 
 # build the code
 if [ -n "${threads}" ]; then

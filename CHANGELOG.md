@@ -16,17 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Show config.log on Configure Fail
+- Self-hosted Build Environment
+- Use GNU GCC from Kohirens
 - Docker Image Name
 - Upgrade Environment Dependencies
 
 ### Fixed
 
+- CI Test Job
 - Remove libc-dev
 - Build and Push to Docker Hub
 - Auto Version Release
 
 ### Regular Maintenance
 
+- Make a Copy of the Original Dockerfile
 - Updated README Summary
 - Updated CircleCI Build Times
 - Updated README Build Times
